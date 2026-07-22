@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu Treino - Gym Tracker Pro</title>
+  <!-- Chart.js para os Gráficos de Evolução -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-main); padding: 16px; max-width: 600px; margin: 0 auto; padding-bottom: 50px; }
+
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    h1 { font-size: 1.5rem; color: var(--accent); }
+    h2 { font-size: 1.2rem; color: var(--text-main); }
+    
+    /* Cronômetro */
+    .timer-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .timer-display { font-size: 1.25rem; font-weight: bold; font-family: monospace; }
+    .timer-btn { background: var(--accent); color: var(--bg-color); border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+    /* Navegação dos Dias */
+    .day-nav { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 20px; scrollbar-width: none; }
+    .day-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text-muted); padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; white-space: nowrap; flex: 1; text-align: center; }
+    .day-btn.active { background: var(--accent); color: var(--bg-color); border-color: var(--accent); }
+
+    /* Cartão do Treino */
+    .workout-title { font-size: 1.2rem; margin-bottom: 12px; color: var(--text-main); display: flex; justify-content: space-between; }
+    .exercise-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .exercise-name { font-size: 1.1rem; margin-bottom: 8px; font-weight: 600; }
+    
+    .set-row { display: grid; grid-template-columns: 1fr 1fr 1fr 40px; gap: 8px; align-items: center; margin-top: 8px; }
+    .set-row label { font-size: 0.8rem; color: var(--text-muted); }
+    input[type="number"], select { background: var(--bg-color); border: 1px solid var(--border); color: var(--text-main); padding: 8px; border-radius: 6px; width: 100%; text-align: center; font-size: 0.9rem; }
+    select { text-align: left; }
+
+    .check-btn { background: var(--border); border: none; color: var(--text-muted); border-radius: 6px; height: 35px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+    .check-btn.done { background: var(--success); color: white; }
+
+    .action-btn { width: 100%; background: var(--card-bg); border: 1px dashed var(--accent); color: var(--accent); padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 12px; }
+    .finish-btn { width: 100%; background: var(--success); color: white; border: none; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 12px; font-size: 1rem; }
+
+    /* Seções e Caixas */
+    .section-box { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 20px; }
+    .chart-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 12px; }
+
+    /* Grid de Formuário de Medidas */
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .metrics-input-group { display: flex; flex-direction: column; gap: 4px; }
+    .metrics-input-group label { font-size: 0.8rem; color: var(--text-muted); }
+
+    /* Cards de Histórico */
+    .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .history-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; }
+    .history-date { font-size: 0.85rem; color: var(--accent); font-weight: bold; margin-bottom: 4px; }
+    .history-title { font-weight: bold; margin-bottom: 6px; }
+    .history-details { font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; }
+
+    /* Botões de Ação Secundários */
+    .btn-group { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .sec-btn { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; flex: 1; text-align: center; font-weight: 500; }
+    .sec-btn:hover { border-color: var(--accent); }
+    .clear-btn { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Gym Tracker Pro</h1>
+    <span id="date-display" style="color: var(--text-muted); font-size: 0.9rem;"></span>
+  </header>
+
+  <!-- Cronômetro com Som -->
+  <div class="timer-card">
+    <div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">Descanso Sonoro</div>
+      <div class="timer-display" id="timer">01:00</div>
+    </div>
+    <div>
+      <button class="timer-btn" onclick="startTimer(60)">60s</button>
+      <button class="timer-btn" onclick="startTimer(90)">90s</button>
+      <button class="timer-btn" style="background: var(--border); color: var(--text-main);" onclick="resetTimer()">R</button>
+    </div>
+  </div>
+
+  <!-- Navegação de Treinos -->
+  <div class="day-nav">
+    <button class="day-btn active" onclick="selectDay('A', event)">Treino A</button>
+    <button class="day-btn" onclick="selectDay('B', event)">Treino B</button>
+    <button class="day-btn" onclick="selectDay('C', event)">Treino C</button>
+    <button class="day-btn" onclick="selectDay('D', event)">Treino D</button>
+    <button class="day-btn" onclick="selectDay('E', event)">Treino E</button>
+  </div>
+
+  <!-- Lista de Exercícios -->
+  <div id="workout-container"></div>
+
+  <button class="action-btn" onclick="addExercise()">+ Adicionar Exercício</button>
+  <button class="finish-btn" onclick="finishWorkout()">✓ Concluir e Salvar Treino</button>
+
+  <!-- SEÇÃO: PESO E MEDIDAS CORPORAIS -->
+  <div class="section-box">
+    <h2>📏 Registrar Peso & Medidas</h2>
+    <div class="metrics-grid">
+      <div class="metrics-input-group">
+        <label>Peso (kg)</label>
+        <input type="number" id="m-weight" step="0.1" placeholder="Ex: 82.5">
+      </div>
+      <div class="metrics-input-group">
+        <label>Braço (cm)</label>
+        <input type="number" id="m-arm" step="0.5" placeholder="Ex: 38.0">
+      </div>
+      <div class="metrics-input-group">
+        <label>Peitoral (cm)</label>
+        <input type="number" id="m-chest" step="0.5" placeholder="Ex: 102.0">
+      </div>
+      <div class="metrics-input-group">
+        <label>Cintura (cm)</label>
+        <input type="number" id="m-waist" step="0.5" placeholder="Ex: 85.0">
+      </div>
+      <div class="metrics-input-group">
+        <label>Quadril (cm)</label>
+        <input type="number" id="m-hips" step="0.5" placeholder="Ex: 98.0">
+      </div>
+      <div class="metrics-input-group">
+        <label>Coxa (cm)</label>
+        <input type="number" id="m-thigh" step="0.5" placeholder="Ex: 60.0">
+      </div>
+      <div class="metrics-input-group" style="grid-column: span 2;">
+        <label>Panturrilha (cm)</label>
+        <input type="number" id="m-calf" step="0.5" placeholder="Ex: 39.0">
+      </div>
+    </div>
+    <button class="finish-btn" style="background: var(--accent); margin-top: 16px;" onclick="saveBodyMetrics()">💾 Salvar Medidas de Hoje</button>
+  </div>
+
+  <!-- SEÇÃO: EVOLUÇÃO DE MEDIDAS (GRÁFICO) -->
+  <div class="section-box">
+    <h2>📈 Evolução de Medidas Corporais</h2>
+    <div style="margin-top: 10px;">
+      <select id="body-metric-select" onchange="updateBodyChart()">
+        <option value="weight">Peso (kg)</option>
+        <option value="arm">Braço (cm)</option>
+        <option value="chest">Peitoral (cm)</option>
+        <option value="waist">Cintura (cm)</option>
+        <option value="hips">Quadril (cm)</option>
+        <option value="thigh">Coxa (cm)</option>
+        <option value="calf">Panturrilha (cm)</option>
+      </select>
+    </div>
+    <div class="chart-container">
+      <canvas id="bodyChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- SEÇÃO: EVOLUÇÃO DE CARGA -->
+  <div class="section-box">
+    <h2>📊 Evolução de Carga (Exercícios)</h2>
+    <div style="margin-top: 10px;">
+      <select id="exercise-select" onchange="updateChart()">
+        <option value="">Selecione um exercício...</option>
+      </select>
+    </div>
+    <div class="chart-container">
+      <canvas id="progressChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- Histórico de Treinos -->
+  <div class="section-box">
+    <div class="history-header">
+      <h2>📋 Histórico de Treinos</h2>
+      <button class="clear-btn" onclick="clearHistory()">Limpar</button>
+    </div>
+    <div id="history-container"></div>
+  </div>
+
+  <!-- Histórico de Medidas -->
+  <div class="section-box">
+    <div class="history-header">
+      <h2>📐 Histórico de Medidas</h2>
+      <button class="clear-btn" onclick="clearBodyHistory()">Limpar</button>
+    </div>
+    <div id="body-history-container"></div>
+  </div>
+
+  <!-- Exportação e Importação de Dados -->
+  <div class="section-box">
+    <h2>💾 Dados & Backup</h2>
+    <div class="btn-group">
+      <button class="sec-btn" onclick="exportDataJSON()">📥 Exportar Backup (JSON)</button>
+      <button class="sec-btn" onclick="document.getElementById('import-file').click()">📤 Importar Backup</button>
+      <button class="sec-btn" onclick="exportHistoryCSV()">📊 Exportar Excel (CSV)</button>
+    </div>
+    <input type="file" id="import-file" style="display: none;" accept=".json" onchange="importDataJSON(event)">
+  </div>
+
+  <script>
+    const defaultWorkouts = {
+      'A': { title: 'Peito & Tríceps', exercises: [{ name: 'Supino Reto', sets: 4, reps: 10, weight: 30 }, { name: 'Tríceps Corda', sets: 3, reps: 12, weight: 20 }] },
+      'B': { title: 'Costas & Bíceps', exercises: [{ name: 'Puxada Alta', sets: 4, reps: 10, weight: 40 }, { name: 'Rosca Direta', sets: 3, reps: 12, weight: 12 }] },
+      'C': { title: 'Pernas Completo', exercises: [{ name: 'Agachamento Livre', sets: 4, reps: 8, weight: 50 }, { name: 'Leg Press 45', sets: 4, reps: 10, weight: 120 }] },
+      'D': { title: 'Ombros & Trapézio', exercises: [{ name: 'Desenvolvimento c/ Halteres', sets: 4, reps: 10, weight: 14 }, { name: 'Elevação Lateral', sets: 4, reps: 12, weight: 8 }] },
+      'E': { title: 'Bíceps, Tríceps & Core', exercises: [{ name: 'Rosca Martelo', sets: 3, reps: 12, weight: 12 }, { name: 'Tríceps Testa', sets: 3, reps: 10, weight: 15 }] }
+    };
+
+    let currentDay = 'A';
+    let workouts = JSON.parse(localStorage.getItem('gym_workouts')) || defaultWorkouts;
+    let history = JSON.parse(localStorage.getItem('gym_history')) || [];
+    let bodyHistory = JSON.parse(localStorage.getItem('gym_body_history')) || [];
+    let chartInstance = null;
+    let bodyChartInstance = null;
+
+    function saveWorkouts() { localStorage.setItem('gym_workouts', JSON.stringify(workouts)); }
+    function saveHistory() { localStorage.setItem('gym_history', JSON.stringify(history)); }
+    function saveBodyHistoryData() { localStorage.setItem('gym_body_history', JSON.stringify(bodyHistory)); }
+
+    function renderWorkout() {
+      const container = document.getElementById('workout-container');
+      const data = workouts[currentDay];
+      
+      let html = `<div class="workout-title"><span>${data.title}</span></div>`;
+
+      data.exercises.forEach((ex, exIdx) => {
+        html += `
+          <div class="exercise-card">
+            <div class="exercise-name" contenteditable="true" onblur="updateName(${exIdx}, this.innerText)">${ex.name}</div>
+            <div class="set-row">
+              <div><label>Séries</label><input type="number" value="${ex.sets}" onchange="updateEx(${exIdx}, 'sets', this.value)"></div>
+              <div><label>Reps</label><input type="number" value="${ex.reps}" onchange="updateEx(${exIdx}, 'reps', this.value)"></div>
+              <div><label>Carga (kg)</label><input type="number" value="${ex.weight}" onchange="updateEx(${exIdx}, 'weight', this.value)"></div>
+              <div><label>&nbsp;</label><button class="check-btn ${ex.done ? 'done' : ''}" onclick="toggleDone(${exIdx})">✓</button></div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+      populateExerciseSelect();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-container');
+      if (history.length === 0) {
+        container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Nenhum treino concluído ainda.</p>`;
+        return;
+      }
+
+      let html = '';
+      history.slice().reverse().forEach(entry => {
+        const details = entry.exercises.map(e => `${e.name}: ${e.sets}x${e.reps} (${e.weight}kg)`).join('<br>');
+        html += `
+          <div class="history-card">
+            <div class="history-date">${entry.date}</div>
+            <div class="history-title">${entry.title}</div>
+            <div class="history-details">${details}</div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function selectDay(day, evt) {
+      currentDay = day;
+      document.querySelectorAll('.day-btn').forEach(btn => btn.classList.remove('active'));
+      evt.target.classList.add('active');
+      renderWorkout();
+    }
+
+    function updateEx(idx, field, value) {
+      workouts[currentDay].exercises[idx][field] = Number(value);
+      saveWorkouts();
+      populateExerciseSelect();
+    }
+
+    function updateName(idx, value) {
+      workouts[currentDay].exercises[idx].name = value;
+      saveWorkouts();
+      populateExerciseSelect();
+    }
+
+    function toggleDone(idx) {
+      workouts[currentDay].exercises[idx].done = !workouts[currentDay].exercises[idx].done;
+      saveWorkouts();
+      renderWorkout();
+    }
+
+    function addExercise() {
+      const name = prompt('Nome do novo exercício:');
+      if (name) {
+        workouts[currentDay].exercises.push({ name, sets: 3, reps: 10, weight: 10, done: false });
+        saveWorkouts();
+        renderWorkout();
+      }
+    }
+
+    function finishWorkout() {
+      const data = workouts[currentDay];
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const entry = {
+        date: dateStr,
+        title: `Treino ${currentDay} - ${data.title}`,
+        exercises: data.exercises.map(e => ({ name: e.name, sets: e.sets, reps: e.reps, weight: e.weight }))
+      };
+
+      history.push(entry);
+      saveHistory();
+
+      data.exercises.forEach(e => e.done = false);
+      saveWorkouts();
+
+      renderWorkout();
+      renderHistory();
+      populateExerciseSelect();
+      updateChart();
+
+      alert('Treino registrado com sucesso! 💪');
+    }
+
+    function clearHistory() {
+      if (confirm('Deseja realmente apagar todo o histórico de treinos?')) {
+        history = [];
+        saveHistory();
+        renderHistory();
+        updateChart();
+      }
+    }
+
+    /* --- PESO E MEDIDAS CORPORAIS --- */
+    function saveBodyMetrics() {
+      const weight = parseFloat(document.getElementById('m-weight').value) || null;
+      const arm = parseFloat(document.getElementById('m-arm').value) || null;
+      const chest = parseFloat(document.getElementById('m-chest').value) || null;
+      const waist = parseFloat(document.getElementById('m-waist').value) || null;
+      const hips = parseFloat(document.getElementById('m-hips').value) || null;
+      const thigh = parseFloat(document.getElementById('m-thigh').value) || null;
+      const calf = parseFloat(document.getElementById('m-calf').value) || null;
+
+      if (!weight && !arm && !chest && !waist && !hips && !thigh && !calf) {
+        alert('Preencha ao menos uma medida antes de salvar.');
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const entry = {
+        date: dateStr,
+        weight, arm, chest, waist, hips, thigh, calf
+      };
+
+      bodyHistory.push(entry);
+      saveBodyHistoryData();
+
+      // Limpar campos
+      ['m-weight', 'm-arm', 'm-chest', 'm-waist', 'm-hips', 'm-thigh', 'm-calf'].forEach(id => document.getElementById(id).value = '');
+
+      renderBodyHistory();
+      updateBodyChart();
+      alert('Medidas registradas com sucesso! 📏');
+    }
+
+    function renderBodyHistory() {
+      const container = document.getElementById('body-history-container');
+      if (bodyHistory.length === 0) {
+        container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">Nenhuma medida registrada ainda.</p>`;
+        return;
+      }
+
+      let html = '';
+      bodyHistory.slice().reverse().forEach(entry => {
+        let details = [];
+        if (entry.weight) details.push(`Peso: <b>${entry.weight} kg</b>`);
+        if (entry.arm) details.push(`Braço: ${entry.arm} cm`);
+        if (entry.chest) details.push(`Peitoral: ${entry.chest} cm`);
+        if (entry.waist) details.push(`Cintura: ${entry.waist} cm`);
+        if (entry.hips) details.push(`Quadril: ${entry.hips} cm`);
+        if (entry.thigh) details.push(`Coxa: ${entry.thigh} cm`);
+        if (entry.calf) details.push(`Panturrilha: ${entry.calf} cm`);
+
+        html += `
+          <div class="history-card">
+            <div class="history-date">${entry.date}</div>
+            <div class="history-details">${details.join(' | ')}</div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function clearBodyHistory() {
+      if (confirm('Deseja realmente apagar o histórico de medidas corporais?')) {
+        bodyHistory = [];
+        saveBodyHistoryData();
+        renderBodyHistory();
+        updateBodyChart();
+      }
+    }
+
+    function updateBodyChart() {
+      const selectedMetric = document.getElementById('body-metric-select').value;
+      const ctx = document.getElementById('bodyChart').getContext('2d');
+
+      const metricLabels = {
+        weight: 'Peso (kg)',
+        arm: 'Braço (cm)',
+        chest: 'Peitoral (cm)',
+        waist: 'Cintura (cm)',
+        hips: 'Quadril (cm)',
+        thigh: 'Coxa (cm)',
+        calf: 'Panturrilha (cm)'
+      };
+
+      const labels = [];
+      const dataPoints = [];
+
+      bodyHistory.forEach(entry => {
+        if (entry[selectedMetric] !== null && entry[selectedMetric] !== undefined) {
+          labels.push(entry.date.split(' ')[0]);
+          dataPoints.push(entry[selectedMetric]);
+        }
+      });
+
+      if (bodyChartInstance) bodyChartInstance.destroy();
+
+      bodyChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.length > 0 ? labels : ['Sem registros'],
+          datasets: [{
+            label: metricLabels[selectedMetric],
+            data: dataPoints.length > 0 ? dataPoints : [0],
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34, 197, 94, 0.2)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5,
+            pointBackgroundColor: '#22c55e'
+          }]
+        },
+        options: {
+          responsive: true,
+    
